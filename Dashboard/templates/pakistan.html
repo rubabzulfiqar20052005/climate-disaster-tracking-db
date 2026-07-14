@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Pakistan{% endblock %}
+{% block content %}
+<div class="page-title"><i class="fas fa-flag me-2" style="color:var(--teal)"></i>Pakistan Disasters</div>
+<div class="page-sub">Historical climate events in Pakistan — floods, droughts, heat waves</div>
+
+<!-- Pak Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="color:var(--red)"><i class="fas fa-bolt"></i></div>
+      <div class="stat-num" id="pk-events" style="color:var(--red)">—</div>
+      <div class="stat-label">Total Events</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="color:var(--yellow)"><i class="fas fa-skull-crossbones"></i></div>
+      <div class="stat-num" id="pk-deaths" style="color:var(--yellow)">—</div>
+      <div class="stat-label">Total Deaths</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="color:var(--blue)"><i class="fas fa-ambulance"></i></div>
+      <div class="stat-num" id="pk-injuries" style="color:var(--blue)">—</div>
+      <div class="stat-label">Total Injuries</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card">
+      <div class="stat-icon" style="color:#a371f7"><i class="fas fa-rupee-sign"></i></div>
+      <div class="stat-num" id="pk-loss" style="color:#a371f7;font-size:1.4rem">—</div>
+      <div class="stat-label">Economic Loss (PKR)</div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart + Table -->
+<div class="row g-3">
+  <div class="col-md-5">
+    <div class="card">
+      <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+        <i class="fas fa-chart-pie me-2" style="color:var(--teal)"></i>Deaths per Event
+      </h6>
+      <canvas id="pkChart" height="280"></canvas>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card">
+      <div style="overflow-x:auto">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr><th>Event</th><th>Type</th><th>Deaths</th><th>City</th><th>Date</th></tr>
+          </thead>
+          <tbody id="pkBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch('/api/pakistan').then(r=>r.json()).then(data=>{
+  // Stats
+  const totalDeaths   = data.reduce((s,r)=>s+Number(r.Deaths||0),0);
+  const totalInjuries = data.reduce((s,r)=>s+Number(r.Injuries||0),0);
+  const totalLoss     = data.reduce((s,r)=>s+Number(r.Economic_Loss_PKR||0),0);
+  document.getElementById('pk-events').textContent   = data.length;
+  document.getElementById('pk-deaths').textContent   = totalDeaths.toLocaleString();
+  document.getElementById('pk-injuries').textContent = totalInjuries.toLocaleString();
+  document.getElementById('pk-loss').textContent     = (totalLoss/1e12).toFixed(1)+'T';
+
+  // Table
+  document.getElementById('pkBody').innerHTML = data.map(e=>`
+    <tr>
+      <td style="font-size:0.83rem;max-width:180px">${e.Event_Name}</td>
+      <td><span class="badge-medium">${e.Event_Type}</span></td>
+      <td style="color:var(--red);font-weight:600">${Number(e.Deaths).toLocaleString()}</td>
+      <td>${e.City}</td>
+      <td style="color:var(--muted)">${e.Start_Date}</td>
+    </tr>`).join('');
+
+  // Chart
+  const top8 = data.slice(0,8);
+  new Chart(document.getElementById('pkChart'),{
+    type:'bar',
+    data:{
+      labels: top8.map(d=>d.Event_Name.substring(0,20)+'...'),
+      datasets:[{
+        label:'Deaths',
+        data: top8.map(d=>d.Deaths),
+        backgroundColor:'#f8514980',
+        borderColor:'#f85149',
+        borderWidth:2, borderRadius:4
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      plugins:{legend:{labels:{color:'#e6edf3'}}},
+      scales:{
+        x:{ticks:{color:'#8b949e'},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#e6edf3',font:{size:10}},grid:{color:'#21262d'}}
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

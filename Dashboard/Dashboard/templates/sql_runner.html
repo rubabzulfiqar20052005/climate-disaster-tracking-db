@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}SQL Runner{% endblock %}
+
+{% block content %}
+<div class="page-title"><i class="fas fa-terminal me-2" style="color:var(--teal)"></i>Live SQL Runner</div>
+<div class="page-sub">Run SELECT queries directly on Climate_Disaster_DB</div>
+
+<div class="card mb-3">
+  <div class="mb-3">
+    <label style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;">Quick Queries</label>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <button class="btn btn-sm btn-outline-secondary" onclick="setQuery('SELECT Event_Name, Event_Type, Fatality_Count FROM Climate_Event ORDER BY Fatality_Count DESC LIMIT 10')">Top 10 Deadliest</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="setQuery('SELECT Country_Name, Continent, GDP FROM Country ORDER BY GDP DESC LIMIT 10')">Top GDP Countries</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="setQuery('SELECT Event_Type, COUNT(*) AS total FROM Climate_Event GROUP BY Event_Type ORDER BY total DESC')">Events by Type</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="setQuery('SELECT * FROM Pakistan_Disasters ORDER BY Fatality_Count DESC')">Pakistan View</button>
+      <button class="btn btn-sm btn-outline-secondary" onclick="setQuery('SELECT * FROM High_Risk_Event_Zones WHERE Risk_Zone = \'Very High\'')">High Risk Zones</button>
+    </div>
+  </div>
+  <textarea id="sqlInput" class="form-control mb-3"
+    style="background:#0d1117;color:#00d4aa;border:1px solid #30363d;
+           font-family:monospace;font-size:0.9rem;min-height:120px;resize:vertical;"
+    placeholder="Enter your SELECT query here...">SELECT Event_Name, Event_Type, Fatality_Count, Severity_Level
+FROM Climate_Event
+ORDER BY Fatality_Count DESC
+LIMIT 15;</textarea>
+  <div class="d-flex gap-2 align-items-center">
+    <button class="btn btn-sm px-4" onclick="runQuery()"
+      style="background:var(--teal);color:#000;font-weight:600;">
+      <i class="fas fa-play me-2"></i>Run Query
+    </button>
+    <span id="queryInfo" style="color:var(--muted);font-size:0.85rem;"></span>
+  </div>
+</div>
+
+<!-- Results -->
+<div class="card" id="resultsCard" style="display:none">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 style="color:var(--teal);margin:0"><i class="fas fa-table me-2"></i>Results</h6>
+    <span id="rowCount" style="color:var(--muted);font-size:0.8rem;"></span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="table table-hover" id="resultsTable">
+      <thead id="resultHead"></thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="errorBox" class="card" style="display:none;border-color:var(--red)">
+  <i class="fas fa-exclamation-triangle me-2" style="color:var(--red)"></i>
+  <span id="errorMsg" style="color:var(--red)"></span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function setQuery(q){ document.getElementById('sqlInput').value = q; }
+
+async function runQuery(){
+  const query = document.getElementById('sqlInput').value.trim();
+  if(!query) return;
+
+  document.getElementById('queryInfo').textContent = 'Running...';
+  document.getElementById('resultsCard').style.display='none';
+  document.getElementById('errorBox').style.display='none';
+
+  const res  = await fetch('/api/sql',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({query})
+  });
+  const data = await res.json();
+
+  if(data.error){
+    document.getElementById('errorMsg').textContent = data.error;
+    document.getElementById('errorBox').style.display='block';
+    document.getElementById('queryInfo').textContent='';
+    return;
+  }
+
+  // Headers
+  document.getElementById('resultHead').innerHTML =
+    '<tr>'+data.columns.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+
+  // Rows
+  document.getElementById('resultBody').innerHTML =
+    data.rows.map(row=>
+      '<tr>'+data.columns.map(c=>`<td>${row[c]}</td>`).join('')+'</tr>'
+    ).join('');
+
+  document.getElementById('rowCount').textContent = `${data.rows.length} rows`;
+  document.getElementById('queryInfo').textContent = `${data.rows.length} rows returned`;
+  document.getElementById('resultsCard').style.display='block';
+}
+
+// Enter key = run
+document.addEventListener('keydown', e=>{
+  if(e.ctrlKey && e.key==='Enter') runQuery();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}CO2 Emissions{% endblock %}
+{% block content %}
+<div class="page-title"><i class="fas fa-smog me-2" style="color:var(--yellow)"></i>CO2 Emissions Trend</div>
+<div class="page-sub">Historical CO2 emissions by country — 1960 to 2022</div>
+
+<div class="card mb-3">
+  <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+    <i class="fas fa-chart-line me-2" style="color:var(--yellow)"></i>Emissions Over Time (Megatons)
+  </h6>
+  <canvas id="co2Chart" height="160"></canvas>
+</div>
+
+<div class="card">
+  <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+    <i class="fas fa-table me-2"></i>Emission Records
+  </h6>
+  <div style="overflow-x:auto">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr><th>Country</th><th>Year</th><th>Emissions (MT)</th><th>Source</th></tr>
+      </thead>
+      <tbody id="co2Body"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COUNTRY_COLORS = {
+  'Pakistan':'#00d4aa','India':'#f85149',
+  'China':'#e3b341','United States':'#4493f8','Germany':'#a371f7'
+};
+
+fetch('/api/co2').then(r=>r.json()).then(data=>{
+  // Group by country
+  const countries = [...new Set(data.map(d=>d.Country_Name))];
+  const years     = [...new Set(data.map(d=>d.Year))].sort();
+
+  const datasets = countries.map(c=>({
+    label: c,
+    data: years.map(y=>{
+      const row = data.find(d=>d.Country_Name===c && d.Year===y);
+      return row ? row.Emission_MT : null;
+    }),
+    borderColor: COUNTRY_COLORS[c]||'#79c0ff',
+    backgroundColor: (COUNTRY_COLORS[c]||'#79c0ff')+'20',
+    borderWidth:2, tension:0.4, spanGaps:true,
+    pointRadius:4, pointHoverRadius:6
+  }));
+
+  new Chart(document.getElementById('co2Chart'),{
+    type:'line',
+    data:{ labels:years, datasets },
+    options:{
+      plugins:{legend:{labels:{color:'#e6edf3'}}},
+      scales:{
+        x:{ticks:{color:'#8b949e'},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e'},grid:{color:'#21262d'},
+           title:{display:true,text:'Megatons CO2',color:'#8b949e'}}
+      }
+    }
+  });
+
+  // Table
+  document.getElementById('co2Body').innerHTML = data.map(e=>`
+    <tr>
+      <td style="font-weight:500">${e.Country_Name}</td>
+      <td style="color:var(--muted)">${e.Year}</td>
+      <td style="color:var(--yellow);font-weight:600">${Number(e.Emission_MT).toLocaleString()}</td>
+      <td style="color:var(--muted);font-size:0.83rem">${e.Source_Type||'—'}</td>
+    </tr>`).join('');
+});
+</script>
+{% endblock %}

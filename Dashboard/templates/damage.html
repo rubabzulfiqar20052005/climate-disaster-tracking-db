@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Damage Reports{% endblock %}
+{% block content %}
+<div class="page-title"><i class="fas fa-skull me-2" style="color:var(--red)"></i>Damage Reports</div>
+<div class="page-sub">Top 20 deadliest climate events with economic losses</div>
+
+<div class="card mb-3">
+  <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+    <i class="fas fa-chart-bar me-2" style="color:var(--red)"></i>Top 10 by Deaths
+  </h6>
+  <canvas id="damageChart" height="140"></canvas>
+</div>
+
+<div class="card">
+  <div style="overflow-x:auto">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr><th>#</th><th>Event</th><th>Type</th><th>Deaths</th><th>Injuries</th><th>Economic Loss (T PKR)</th><th>Country</th></tr>
+      </thead>
+      <tbody id="damageBody"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch('/api/damage').then(r=>r.json()).then(data=>{
+  const top10 = data.slice(0,10);
+  new Chart(document.getElementById('damageChart'),{
+    type:'bar',
+    data:{
+      labels: top10.map(d=>d.Event_Name.substring(0,22)+'...'),
+      datasets:[{
+        label:'Deaths',
+        data: top10.map(d=>d.Deaths),
+        backgroundColor:'#f8514970',
+        borderColor:'#f85149',
+        borderWidth:2, borderRadius:4
+      }]
+    },
+    options:{
+      plugins:{legend:{labels:{color:'#e6edf3'}}},
+      scales:{
+        x:{ticks:{color:'#8b949e',font:{size:10}},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e'},grid:{color:'#21262d'}}
+      }
+    }
+  });
+
+  document.getElementById('damageBody').innerHTML = data.map((e,i)=>`
+    <tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="font-size:0.83rem;max-width:200px">${e.Event_Name}</td>
+      <td><span class="badge-medium">${e.Event_Type}</span></td>
+      <td style="color:var(--red);font-weight:700">${Number(e.Deaths).toLocaleString()}</td>
+      <td style="color:var(--yellow)">${Number(e.Injuries).toLocaleString()}</td>
+      <td style="color:#a371f7">${(Number(e.Economic_Loss_PKR)/1e12).toFixed(1)}T</td>
+      <td>${e.Country}</td>
+    </tr>`).join('');
+});
+</script>
+{% endblock %}

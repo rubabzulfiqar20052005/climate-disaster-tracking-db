@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Researchers{% endblock %}
+{% block content %}
+<div class="page-title"><i class="fas fa-microscope me-2" style="color:#f0883e"></i>Researchers & Scientists</div>
+<div class="page-sub">50 global climate researchers and their studied events</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-5">
+    <div class="card">
+      <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+        <i class="fas fa-chart-bar me-2" style="color:#f0883e"></i>Events Studied (Top 10)
+      </h6>
+      <canvas id="resChart" height="260"></canvas>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card" style="height:100%;overflow-y:auto;max-height:380px">
+      <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+        <i class="fas fa-users me-2"></i>All Researchers
+      </h6>
+      <div style="overflow-x:auto">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr><th>Name</th><th>Institution</th><th>Specialization</th><th>Events</th></tr>
+          </thead>
+          <tbody id="resBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch('/api/researchers').then(r=>r.json()).then(data=>{
+  const top10 = data.slice(0,10);
+  new Chart(document.getElementById('resChart'),{
+    type:'bar',
+    data:{
+      labels: top10.map(d=>d.Name.replace('Dr. ','')),
+      datasets:[{
+        label:'Events Studied',
+        data: top10.map(d=>d.Events_Studied),
+        backgroundColor:'#f0883e60',
+        borderColor:'#f0883e',
+        borderWidth:2, borderRadius:4
+      }]
+    },
+    options:{
+      indexAxis:'y',
+      plugins:{legend:{labels:{color:'#e6edf3'}}},
+      scales:{
+        x:{ticks:{color:'#8b949e'},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#e6edf3',font:{size:11}},grid:{color:'#21262d'}}
+      }
+    }
+  });
+
+  document.getElementById('resBody').innerHTML = data.map(e=>`
+    <tr>
+      <td style="font-weight:500;font-size:0.85rem">${e.Name}</td>
+      <td style="color:var(--muted);font-size:0.8rem">${e.Institution}</td>
+      <td style="color:var(--muted);font-size:0.8rem">${e.Specialization}</td>
+      <td><span class="badge-yes">${e.Events_Studied}</span></td>
+    </tr>`).join('');
+});
+</script>
+{% endblock %}

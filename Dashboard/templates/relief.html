@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Relief Operations{% endblock %}
+{% block content %}
+<div class="page-title"><i class="fas fa-hands-helping me-2" style="color:var(--teal)"></i>Relief Operations</div>
+<div class="page-sub">40 humanitarian operations — NGOs, rescue teams, budgets</div>
+
+<div class="card mb-3">
+  <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+    <i class="fas fa-chart-bar me-2" style="color:var(--teal)"></i>Top Operations by Budget (Trillion PKR)
+  </h6>
+  <canvas id="reliefChart" height="140"></canvas>
+</div>
+
+<div class="card">
+  <div style="overflow-x:auto">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr><th>#</th><th>Operation Name</th><th>Event</th><th>Start Date</th><th>Budget (T PKR)</th><th>Status</th></tr>
+      </thead>
+      <tbody id="reliefBody"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const statusBadge = s => s==='Ongoing'
+  ? `<span class="badge-yes">${s}</span>`
+  : `<span class="badge-no">${s}</span>`;
+
+fetch('/api/relief').then(r=>r.json()).then(data=>{
+  const sorted = [...data].sort((a,b)=>b.Budget_PKR-a.Budget_PKR);
+  const top8   = sorted.slice(0,8);
+
+  new Chart(document.getElementById('reliefChart'),{
+    type:'bar',
+    data:{
+      labels: top8.map(d=>d.Op_Name.substring(0,25)+'...'),
+      datasets:[{
+        label:'Budget (Trillion PKR)',
+        data: top8.map(d=>(d.Budget_PKR/1e12).toFixed(1)),
+        backgroundColor:'#00d4aa50',
+        borderColor:'#00d4aa',
+        borderWidth:2, borderRadius:4
+      }]
+    },
+    options:{
+      plugins:{legend:{labels:{color:'#e6edf3'}}},
+      scales:{
+        x:{ticks:{color:'#8b949e',font:{size:10}},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e'},grid:{color:'#21262d'}}
+      }
+    }
+  });
+
+  document.getElementById('reliefBody').innerHTML = data.map((e,i)=>`
+    <tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="font-weight:500;font-size:0.85rem">${e.Op_Name}</td>
+      <td style="color:var(--muted);font-size:0.83rem">${e.Event_Name}</td>
+      <td style="color:var(--muted)">${e.Start_Date}</td>
+      <td style="color:var(--teal);font-weight:600">${(e.Budget_PKR/1e12).toFixed(1)}T</td>
+      <td>${statusBadge(e.Status)}</td>
+    </tr>`).join('');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Glaciers{% endblock %}
+{% block content %}
+<div class="page-title"><i class="fas fa-mountain me-2" style="color:#79c0ff"></i>Glacier Data</div>
+<div class="page-sub">Melt rates, retreat rates and GLOF risk — 25 glaciers worldwide</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-7">
+    <div class="card">
+      <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+        <i class="fas fa-chart-bar me-2" style="color:#79c0ff"></i>Melt Rate by Glacier
+      </h6>
+      <canvas id="glacierChart" height="220"></canvas>
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="card" style="height:100%">
+      <h6 style="color:var(--muted);font-size:0.8rem;text-transform:uppercase;margin-bottom:16px;">
+        <i class="fas fa-exclamation-triangle me-2" style="color:var(--red)"></i>GLOF Risk Distribution
+      </h6>
+      <canvas id="glofChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="overflow-x:auto">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr><th>Glacier</th><th>Area (km²)</th><th>Melt Rate</th><th>Retreat (m/yr)</th><th>GLOF Risk</th><th>Last Survey</th></tr>
+      </thead>
+      <tbody id="glacierBody"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const riskColor = r =>
+  r==='Very High'?'#f85149': r==='High'?'#e3b341':
+  r==='Medium'?'#4493f8':'#00d4aa';
+
+fetch('/api/glaciers').then(r=>r.json()).then(data=>{
+  // Bar chart — melt rate top 10
+  const top = data.slice(0,10);
+  new Chart(document.getElementById('glacierChart'),{
+    type:'bar',
+    data:{
+      labels: top.map(g=>g.Glacier_Name.replace(' Glacier','').replace(' Pakistan','')),
+      datasets:[{
+        label:'Melt Rate',
+        data: top.map(g=>g.Melt_Rate),
+        backgroundColor:'#79c0ff80',
+        borderColor:'#79c0ff', borderWidth:2, borderRadius:4
+      }]
+    },
+    options:{
+      plugins:{legend:{labels:{color:'#e6edf3'}}},
+      scales:{
+        x:{ticks:{color:'#8b949e',font:{size:10}},grid:{color:'#21262d'}},
+        y:{ticks:{color:'#8b949e'},grid:{color:'#21262d'},
+           title:{display:true,text:'Melt Rate',color:'#8b949e'}}
+      }
+    }
+  });
+
+  // Donut — GLOF Risk
+  const riskCount = {};
+  data.forEach(g=>{ riskCount[g.GLOF_Risk]=(riskCount[g.GLOF_Risk]||0)+1; });
+  new Chart(document.getElementById('glofChart'),{
+    type:'doughnut',
+    data:{
+      labels: Object.keys(riskCount),
+      datasets:[{
+        data: Object.values(riskCount),
+        backgroundColor: Object.keys(riskCount).map(riskColor),
+        borderColor:'#161b22', borderWidth:3
+      }]
+    },
+    options:{plugins:{legend:{labels:{color:'#e6edf3'}}}}
+  });
+
+  // Table
+  document.getElementById('glacierBody').innerHTML = data.map(g=>`
+    <tr>
+      <td style="font-weight:500">${g.Glacier_Name}</td>
+      <td style="color:var(--muted)">${g.Area_km2}</td>
+      <td style="color:#79c0ff;font-weight:600">${g.Melt_Rate}</td>
+      <td style="color:var(--yellow)">${g.Retreat_Rate_m_per_yr}</td>
+      <td><span style="color:${riskColor(g.GLOF_Risk)};font-weight:600">${g.GLOF_Risk}</span></td>
+      <td style="color:var(--muted)">${g.Last_Survey_Date}</td>
+    </tr>`).join('');
+});
+</script>
+{% endblock %}
